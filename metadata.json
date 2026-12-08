@@ -1,0 +1,6 @@
+{
+  "name": "CCAO-F Exam Center",
+  "description": "Clinical practice test platform for the 81-question Claude Certified Associate Foundations (CCAO-F) exam with Timed Exam simulation, Study Mode, and Missed-Question Drill.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
