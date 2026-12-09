@@ -29,10 +29,10 @@ export function BookmarksView({
     <main className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
             Bookmarked Questions
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Saved questions for focused revision before exam day.
           </p>
         </div>
@@ -48,7 +48,7 @@ export function BookmarksView({
                 shuffle: false,
               })
             }
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-xl active:scale-[0.985] transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Play className="w-4 h-4" />
             Practice Bookmarked ({bookmarkedQuestions.length})
@@ -57,16 +57,18 @@ export function BookmarksView({
       </div>
 
       {bookmarkedQuestions.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg p-12 text-center space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">No bookmarked questions yet</h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-12 text-center space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <h2 className="text-base font-semibold text-[#0F172A] dark:text-white">
+            No bookmarked questions yet
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
             Click Bookmark during any Timed Exam, Study session, or in the Study Bank to build a
             custom review list.
           </p>
           <button
             type="button"
             onClick={onNavigateBank}
-            className="px-4 py-2 text-sm font-medium text-[#0F2744] bg-[#F0F5FA] hover:bg-[#E2EDF7] border border-slate-300 rounded-md transition-colors cursor-pointer"
+            className="px-4 py-2.5 text-sm font-medium text-[#0F2744] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100/70 dark:hover:bg-sky-900/50 border border-slate-300 dark:border-sky-800 rounded-xl transition-colors cursor-pointer"
           >
             Open Study Bank
           </button>
@@ -80,11 +82,11 @@ export function BookmarksView({
             return (
               <article
                 key={q.id}
-                className="bg-white border border-slate-200 rounded-lg p-6 space-y-4"
+                className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span className="font-mono font-semibold text-[#0F2744] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-mono font-semibold text-[#0F2744] dark:text-sky-400 tabular-nums">
                       Question {q.id}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -95,8 +97,8 @@ export function BookmarksView({
                         <span
                           className={
                             stat.lastResult === 'correct'
-                              ? 'text-[#047857] font-medium'
-                              : 'text-[#B91C1C] font-medium'
+                              ? 'text-[#047857] dark:text-emerald-400 font-medium'
+                              : 'text-[#B91C1C] dark:text-rose-400 font-medium'
                           }
                         >
                           {stat.lastResult === 'correct' ? 'Mastered' : 'Missed'}
@@ -111,7 +113,7 @@ export function BookmarksView({
                       onClick={() =>
                         setRevealedIds((prev) => ({ ...prev, [q.id]: !prev[q.id] }))
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg cursor-pointer"
                     >
                       {isShown ? (
                         <EyeOff className="w-3.5 h-3.5" />
@@ -124,7 +126,7 @@ export function BookmarksView({
                     <button
                       type="button"
                       onClick={() => onToggleBookmark(q.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2744] bg-[#F0F5FA] hover:bg-[#E2EDF7] border border-[#0F2744]/30 rounded-md cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F2744] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100/70 dark:hover:bg-sky-900/50 border border-[#0F2744]/30 dark:border-sky-700 rounded-lg cursor-pointer"
                     >
                       <Bookmark className="w-3.5 h-3.5 fill-current" />
                       Remove
@@ -132,16 +134,16 @@ export function BookmarksView({
                   </div>
                 </div>
 
-                <p className="text-[15px] text-[#0F172A] leading-relaxed max-w-[74ch]">
+                <p className="text-[15px] text-[#0F172A] dark:text-slate-100 leading-relaxed max-w-[74ch]">
                   {q.prompt}
                 </p>
 
                 {q.steps && (
-                  <ol className="bg-slate-50 border border-slate-200 rounded-md p-4 space-y-2 text-sm text-slate-800 max-w-[74ch]">
+                  <ol className="bg-slate-50 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-2 text-sm text-slate-800 dark:text-slate-200 max-w-[74ch]">
                     {q.steps.map((step) => (
                       <li key={step.label} className="flex items-start gap-2.5">
-                        <span className="font-mono text-xs font-semibold text-slate-500 pt-0.5 shrink-0 tabular-nums">
-                          {step.label}.
+                        <span className="font-mono text-xs font-semibold text-slate-500 dark:text-sky-400 pt-0.5 shrink-0 tabular-nums">
+                          {step.label}
                         </span>
                         <span>{step.text}</span>
                       </li>
@@ -155,22 +157,24 @@ export function BookmarksView({
                     return (
                       <li
                         key={opt.key}
-                        className={`flex items-start gap-3 px-3.5 py-2.5 rounded-md border text-sm ${
+                        className={`flex items-start gap-3 px-3.5 py-2.5 rounded-xl border text-sm ${
                           highlightCorrect
-                            ? 'bg-[#ECFDF5] border-[#047857] text-[#064E3B]'
-                            : 'bg-white border-slate-200 text-slate-700'
+                            ? 'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100'
+                            : 'bg-white dark:bg-slate-900/50 border-slate-200/90 dark:border-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <span
                           className={`font-mono text-xs font-semibold pt-0.5 shrink-0 ${
-                            highlightCorrect ? 'text-[#047857]' : 'text-slate-500'
+                            highlightCorrect
+                              ? 'text-[#047857] dark:text-emerald-400'
+                              : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {opt.key}.
                         </span>
                         <span className="flex-1 leading-relaxed">{opt.text}</span>
                         {highlightCorrect && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#047857] shrink-0 pt-0.5">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#047857] dark:text-emerald-400 shrink-0 pt-0.5">
                             <Check className="w-3.5 h-3.5" />
                             Answer Key
                           </span>
@@ -181,7 +185,7 @@ export function BookmarksView({
                 </ul>
 
                 {isShown && (
-                  <div className="pt-2 border-t border-slate-100 flex items-center gap-2 text-xs font-medium text-[#047857]">
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2 text-xs font-medium text-[#047857] dark:text-emerald-400">
                     <Check className="w-4 h-4 shrink-0" />
                     <span>
                       Official PDF Answer Key:{' '}

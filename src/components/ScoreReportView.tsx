@@ -17,6 +17,7 @@ import {
 } from '../data/questions';
 import { AttemptRecord, ExamDomain } from '../types/exam';
 import { formatDateTime, formatDurationReadable, getModeLabel } from '../utils/formatters';
+import { ReadinessRing } from './ReadinessRing';
 
 interface ScoreReportViewProps {
   attempt: AttemptRecord;
@@ -109,21 +110,21 @@ export function ScoreReportView({
         <button
           type="button"
           onClick={onReturnDashboard}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0F2744] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-[#0F2744] dark:hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Dashboard
         </button>
-        <span className="text-xs font-mono text-slate-500 tabular-nums">
+        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
           Completed {formatDateTime(attempt.completedAt)}
         </span>
       </div>
 
-      {/* Score Summary Banner */}
-      <section className="bg-white border border-slate-200 rounded-lg p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
+      {/* Score Summary Bento Banner */}
+      <section className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <span>{getModeLabel(attempt.mode)}</span>
               <span aria-hidden="true">·</span>
               <span>Pass threshold {attempt.passingScorePercent}%</span>
@@ -132,15 +133,17 @@ export function ScoreReportView({
                 Duration {formatDurationReadable(attempt.durationSeconds)}
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">{attempt.title}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+              {attempt.title}
+            </h1>
             <div className="flex items-center gap-2 pt-1">
               {attempt.passed ? (
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#047857]">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#047857] dark:text-emerald-400">
                   <CheckCircle2 className="w-5 h-5" />
                   Passed — Met {attempt.passingScorePercent}% Benchmark
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B91C1C]">
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B91C1C] dark:text-rose-400">
                   <XCircle className="w-5 h-5" />
                   Needs Review — Below {attempt.passingScorePercent}% Benchmark
                 </span>
@@ -148,29 +151,24 @@ export function ScoreReportView({
             </div>
           </div>
 
-          <div className="flex items-center gap-6 shrink-0">
-            <div className="text-left lg:text-right">
-              <p className="text-xs font-medium text-slate-500">Final Score</p>
-              <p
-                className={`font-mono text-4xl font-bold tabular-nums ${
-                  attempt.passed ? 'text-[#047857]' : 'text-[#B91C1C]'
-                }`}
-              >
-                {attempt.percentage}%
-              </p>
-              <p className="font-mono text-xs text-slate-600 tabular-nums">
-                {attempt.correctCount} of {attempt.totalQuestions} correct
-              </p>
-            </div>
+          <div className="flex items-center gap-5 shrink-0">
+            <ReadinessRing
+              percentage={attempt.percentage}
+              label={`${attempt.percentage}%`}
+              sublabel={`${attempt.correctCount}/${attempt.totalQuestions}`}
+              size={122}
+              strokeWidth={9}
+              tone={attempt.passed ? 'emerald' : 'crimson'}
+            />
           </div>
         </div>
 
-        <div className="pt-5 border-t border-slate-200 flex flex-wrap items-center gap-3">
+        <div className="pt-5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-3">
           {missedQuestionIds.length > 0 && (
             <button
               type="button"
               onClick={() => onDrillMissedFromAttempt(missedQuestionIds)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#B91C1C] hover:bg-[#991B1B] dark:bg-rose-600 dark:hover:bg-rose-500 rounded-xl active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               Drill {missedQuestionIds.length} Missed From This Session
@@ -179,7 +177,7 @@ export function ScoreReportView({
           <button
             type="button"
             onClick={onReturnDashboard}
-            className="px-4 py-2 text-sm font-medium text-[#0F2744] bg-[#F0F5FA] hover:bg-[#E2EDF7] border border-slate-300 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+            className="px-4 py-2.5 text-sm font-medium text-[#0F2744] dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
           >
             Return to Dashboard
           </button>
@@ -188,40 +186,60 @@ export function ScoreReportView({
 
       {/* Domain Score Breakdown */}
       <section aria-labelledby="report-domains-heading" className="space-y-3">
-        <h2 id="report-domains-heading" className="text-lg font-semibold text-[#0F172A]">
+        <h2
+          id="report-domains-heading"
+          className="text-lg font-semibold tracking-tight text-[#0F172A] dark:text-white"
+        >
           Domain Performance
         </h2>
-        <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[520px]">
+        <div className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[540px]">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
-                <th className="py-3 px-5">Exam Domain</th>
-                <th className="py-3 px-4 text-right">Correct</th>
-                <th className="py-3 px-4 text-right">Total</th>
-                <th className="py-3 px-5 text-right">Score</th>
+              <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <th className="py-3.5 px-6">Exam Domain</th>
+                <th className="py-3.5 px-4 text-right">Correct</th>
+                <th className="py-3.5 px-4 text-right">Total</th>
+                <th className="py-3.5 px-6 text-right">Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-sm">
-              {domainResults.map((row) => (
-                <tr key={row.domain}>
-                  <td className="py-3 px-5 font-medium text-[#0F172A]">{row.domain}</td>
-                  <td className="py-3 px-4 text-right font-mono text-slate-700 tabular-nums">
-                    {row.correct}
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums">
-                    {row.total}
-                  </td>
-                  <td
-                    className={`py-3 px-5 text-right font-mono font-semibold tabular-nums ${
-                      (row.percent ?? 0) >= attempt.passingScorePercent
-                        ? 'text-[#047857]'
-                        : 'text-[#B91C1C]'
-                    }`}
-                  >
-                    {row.percent !== null ? `${row.percent}%` : '—'}
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80 text-sm">
+              {domainResults.map((row) => {
+                const passedDomain = (row.percent ?? 0) >= attempt.passingScorePercent;
+                return (
+                  <tr key={row.domain}>
+                    <td className="py-3.5 px-6">
+                      <div className="font-medium text-[#0F172A] dark:text-slate-100">
+                        {row.domain}
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-44 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            passedDomain
+                              ? 'bg-[#059669] dark:bg-emerald-400'
+                              : 'bg-[#DC2626] dark:bg-rose-400'
+                          }`}
+                          style={{ width: `${row.percent ?? 0}%` }}
+                        />
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                      {row.correct}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                      {row.total}
+                    </td>
+                    <td
+                      className={`py-3.5 px-6 text-right font-mono font-semibold tabular-nums ${
+                        passedDomain
+                          ? 'text-[#047857] dark:text-emerald-400'
+                          : 'text-[#B91C1C] dark:text-rose-400'
+                      }`}
+                    >
+                      {row.percent !== null ? `${row.percent}%` : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -230,11 +248,14 @@ export function ScoreReportView({
       {/* Answer-Key Review Section */}
       <section aria-labelledby="review-list-heading" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h2 id="review-list-heading" className="text-lg font-semibold text-[#0F172A]">
+          <h2
+            id="review-list-heading"
+            className="text-lg font-semibold tracking-tight text-[#0F172A] dark:text-white"
+          >
             Official Answer-Key Review
           </h2>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-md self-start sm:self-auto">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-xl self-start sm:self-auto">
             {(
               [
                 { id: 'all', label: `All (${counts.all})` },
@@ -247,10 +268,10 @@ export function ScoreReportView({
                 key={tab.id}
                 type="button"
                 onClick={() => setReviewFilter(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
                   reviewFilter === tab.id
-                    ? 'bg-white text-[#0F2744] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-800 text-[#0F2744] dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 {tab.label}
@@ -260,7 +281,7 @@ export function ScoreReportView({
         </div>
 
         {visibleReviewItems.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-lg p-10 text-center text-sm text-slate-600">
+          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-sm text-slate-600 dark:text-slate-400">
             No questions fall under this filter.
           </div>
         ) : (
@@ -270,23 +291,23 @@ export function ScoreReportView({
               return (
                 <article
                   key={`${attempt.id}_${question.id}`}
-                  className="bg-white border border-slate-200 rounded-lg p-6 space-y-4"
+                  className="bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-mono font-semibold text-[#0F2744] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-mono font-semibold text-[#0F2744] dark:text-sky-400 tabular-nums">
                         #{index} (Bank Q{question.id})
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{question.domain}</span>
                       <span aria-hidden="true">·</span>
                       {correct ? (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#047857]">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#047857] dark:text-emerald-400">
                           <Check className="w-3.5 h-3.5" />
                           Correct
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#B91C1C]">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#B91C1C] dark:text-rose-400">
                           <X className="w-3.5 h-3.5" />
                           {selected.length === 0 ? 'Unanswered' : 'Incorrect'}
                         </span>
@@ -294,7 +315,7 @@ export function ScoreReportView({
                       {flagged && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 font-medium text-[#B45309]">
+                          <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
                             <Flag className="w-3 h-3 fill-current" />
                             Flagged
                           </span>
@@ -305,10 +326,10 @@ export function ScoreReportView({
                     <button
                       type="button"
                       onClick={() => onToggleBookmark(question.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                         isBookmarked
-                          ? 'bg-[#F0F5FA] border-[#0F2744] text-[#0F2744]'
-                          : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                          ? 'bg-sky-50 dark:bg-sky-950/50 border-[#0F2744] dark:border-sky-400 text-[#0F2744] dark:text-sky-300'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       <Bookmark
@@ -318,15 +339,15 @@ export function ScoreReportView({
                     </button>
                   </div>
 
-                  <p className="text-[15px] text-[#0F172A] leading-relaxed max-w-[74ch]">
+                  <p className="text-[15px] text-[#0F172A] dark:text-slate-100 leading-relaxed max-w-[74ch]">
                     {question.prompt}
                   </p>
 
                   {question.steps && (
-                    <ol className="bg-slate-50 border border-slate-200 rounded-md p-4 space-y-2 text-sm text-slate-800 max-w-[74ch]">
+                    <ol className="bg-slate-50 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-2 text-sm text-slate-800 dark:text-slate-200 max-w-[74ch]">
                       {question.steps.map((step) => (
                         <li key={step.label} className="flex items-start gap-2.5">
-                          <span className="font-mono text-xs font-semibold text-slate-500 pt-0.5 shrink-0 tabular-nums">
+                          <span className="font-mono text-xs font-semibold text-slate-500 dark:text-sky-400 pt-0.5 shrink-0 tabular-nums">
                             {step.label}
                           </span>
                           <span>{step.text}</span>
@@ -340,20 +361,24 @@ export function ScoreReportView({
                       const isCorrectOpt = question.correctAnswers.includes(opt.key);
                       const isUserSelected = selected.includes(opt.key);
 
-                      let itemClass = 'bg-white border-slate-200 text-slate-600';
+                      let itemClass =
+                        'bg-white dark:bg-slate-900/50 border-slate-200/90 dark:border-slate-800 text-slate-600 dark:text-slate-300';
                       let label: string | null = null;
                       let labelTone: 'correct' | 'incorrect' | null = null;
 
                       if (isCorrectOpt && isUserSelected) {
-                        itemClass = 'bg-[#ECFDF5] border-[#047857] text-[#064E3B]';
+                        itemClass =
+                          'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100';
                         label = 'Your Answer · Answer Key';
                         labelTone = 'correct';
                       } else if (isCorrectOpt) {
-                        itemClass = 'bg-[#ECFDF5] border-[#047857] text-[#064E3B]';
+                        itemClass =
+                          'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100';
                         label = 'Official Answer Key';
                         labelTone = 'correct';
                       } else if (isUserSelected) {
-                        itemClass = 'bg-[#FEF2F2] border-[#B91C1C] text-[#7F1D1D]';
+                        itemClass =
+                          'bg-rose-50/90 dark:bg-rose-950/45 border-rose-600 dark:border-rose-500 text-rose-950 dark:text-rose-100';
                         label = 'Your Answer (Incorrect)';
                         labelTone = 'incorrect';
                       }
@@ -361,7 +386,7 @@ export function ScoreReportView({
                       return (
                         <li
                           key={opt.key}
-                          className={`flex items-start gap-3 px-3.5 py-2.5 rounded-md border text-sm ${itemClass}`}
+                          className={`flex items-start gap-3 px-3.5 py-2.5 rounded-xl border text-sm ${itemClass}`}
                         >
                           <span className="font-mono text-xs font-semibold pt-0.5 shrink-0">
                             {opt.key}.
@@ -371,8 +396,8 @@ export function ScoreReportView({
                             <span
                               className={`inline-flex items-center gap-1 text-xs font-medium shrink-0 pt-0.5 ${
                                 labelTone === 'correct'
-                                  ? 'text-[#047857]'
-                                  : 'text-[#B91C1C]'
+                                  ? 'text-[#047857] dark:text-emerald-400'
+                                  : 'text-[#B91C1C] dark:text-rose-400'
                               }`}
                             >
                               {labelTone === 'correct' ? (
@@ -388,10 +413,10 @@ export function ScoreReportView({
                     })}
                   </ul>
 
-                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-slate-600 tabular-nums">
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
                     <span>Your Answer: {formatOptionKeys(selected)}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-[#047857]">
+                    <span className="font-semibold text-[#047857] dark:text-emerald-400">
                       Official PDF Answer Key: {formatOptionKeys(question.correctAnswers)}
                     </span>
                   </div>

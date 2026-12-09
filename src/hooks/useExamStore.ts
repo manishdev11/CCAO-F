@@ -259,6 +259,25 @@ export function useExamStore() {
     });
   }, []);
 
+  const recordQuestionResult = useCallback((questionId: number, correct: boolean) => {
+    setProgress((prev) => {
+      const existingStat: QuestionStat | undefined = prev.questionStats[questionId];
+      const updatedStat: QuestionStat = {
+        attempts: (existingStat?.attempts ?? 0) + 1,
+        correct: (existingStat?.correct ?? 0) + (correct ? 1 : 0),
+        lastResult: correct ? 'correct' : 'incorrect',
+        lastAnsweredAt: new Date().toISOString(),
+      };
+      return {
+        ...prev,
+        questionStats: {
+          ...prev.questionStats,
+          [questionId]: updatedStat,
+        },
+      };
+    });
+  }, []);
+
   const checkStudyAnswer = useCallback((questionId: number) => {
     setProgress((prev) => {
       const session = prev.activeSession;
@@ -479,6 +498,7 @@ export function useExamStore() {
     toggleEliminateOption,
     toggleFlag,
     toggleBookmark,
+    recordQuestionResult,
     checkStudyAnswer,
     togglePause,
     tickSecond,

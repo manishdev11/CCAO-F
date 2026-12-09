@@ -8,23 +8,29 @@ import {
   Clock,
   Flag,
   LayoutGrid,
+  Moon,
   Pause,
   Play,
   Strikethrough,
+  Sun,
   X,
   XCircle,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import {
   QUESTION_BY_ID,
   formatOptionKeys,
   isAnswerCorrect,
 } from '../data/questions';
+import { ThemeMode } from '../hooks/useTheme';
 import { ActiveSession, OptionKey } from '../types/exam';
 import { formatClock, getModeLabel } from '../utils/formatters';
 
 interface TestRunnerViewProps {
   session: ActiveSession;
   bookmarkedIds: number[];
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onSelectOption: (questionId: number, key: OptionKey) => void;
   onClearSelection: (questionId: number) => void;
   onToggleEliminate: (questionId: number, key: OptionKey) => void;
@@ -43,6 +49,8 @@ type MatrixFilter = 'all' | 'unanswered' | 'flagged';
 export function TestRunnerView({
   session,
   bookmarkedIds,
+  theme,
+  onToggleTheme,
   onSelectOption,
   onClearSelection,
   onToggleEliminate,
@@ -75,7 +83,6 @@ export function TestRunnerView({
 
   const isLowTime = remainingSeconds !== null && remainingSeconds <= 300;
 
-  // Timer tick
   useEffect(() => {
     if (session.isPaused) return;
     const interval = window.setInterval(() => {
@@ -84,14 +91,12 @@ export function TestRunnerView({
     return () => window.clearInterval(interval);
   }, [session.isPaused, onTickSecond]);
 
-  // Auto-submit when countdown hits 0
   useEffect(() => {
     if (isTimed && remainingSeconds === 0 && session.durationLimitSeconds !== null) {
       onSubmitSession();
     }
   }, [isTimed, remainingSeconds, session.durationLimitSeconds, onSubmitSession]);
 
-  // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (session.isPaused || showSubmitModal) return;
@@ -220,18 +225,22 @@ export function TestRunnerView({
 
   const isSelectionComplete = selectedKeys.length === question.requiredSelections;
   const checkedCorrect = isChecked ? isAnswerCorrect(question, selectedKeys) : false;
+  const completionPct =
+    summary.total > 0 ? Math.round((summary.answered / summary.total) * 100) : 0;
 
   const renderNavigatorBody = () => (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[#0F172A]">Question Navigator</h2>
-        <span className="font-mono text-xs text-slate-600 tabular-nums">
+        <h2 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+          Question Navigator
+        </h2>
+        <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
           {summary.answered}/{summary.total} done
         </span>
       </div>
 
       {/* Filter Tabs */}
-      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-md">
+      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-800">
         {(
           [
             { id: 'all', label: `All (${summary.total})` },
@@ -243,10 +252,10 @@ export function TestRunnerView({
             key={tab.id}
             type="button"
             onClick={() => setMatrixFilter(tab.id)}
-            className={`py-1.5 px-1 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
+            className={`py-1.5 px-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
               matrixFilter === tab.id
-                ? 'bg-white text-[#0F2744] shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-800 text-[#0F2744] dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
             }`}
           >
             {tab.label}
@@ -256,7 +265,7 @@ export function TestRunnerView({
 
       {/* Number Grid */}
       {filteredMatrixItems.length === 0 ? (
-        <p className="text-xs text-slate-500 py-6 text-center">
+        <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
           No questions match this filter.
         </p>
       ) : (
@@ -270,15 +279,18 @@ export function TestRunnerView({
             const itemCorrect = itemChecked && qItem ? isAnswerCorrect(qItem, ans) : false;
             const isCurrent = index === session.currentIndex;
 
-            let tileStyle = 'bg-white border-slate-300 text-slate-700 hover:border-[#0F2744]';
+            let tileStyle =
+              'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#0F2744] dark:hover:border-sky-400';
             if (itemChecked) {
               tileStyle = itemCorrect
-                ? 'bg-[#ECFDF5] border-[#047857] text-[#047857]'
-                : 'bg-[#FEF2F2] border-[#B91C1C] text-[#B91C1C]';
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-600/80 dark:border-emerald-500/70 text-emerald-800 dark:text-emerald-300'
+                : 'bg-rose-50 dark:bg-rose-950/60 border-rose-600/80 dark:border-rose-500/70 text-rose-800 dark:text-rose-300';
             } else if (isComplete) {
-              tileStyle = 'bg-[#0F2744] border-[#0F2744] text-white';
+              tileStyle =
+                'bg-[#0F2744] dark:bg-sky-500 border-[#0F2744] dark:border-sky-500 text-white dark:text-slate-950';
             } else if (ans.length > 0) {
-              tileStyle = 'bg-[#F0F5FA] border-[#0369A1] text-[#0F2744]';
+              tileStyle =
+                'bg-sky-50 dark:bg-sky-950/50 border-[#0369A1] dark:border-sky-400 text-[#0F2744] dark:text-sky-300';
             }
 
             return (
@@ -293,15 +305,17 @@ export function TestRunnerView({
                   isComplete ? ', answered' : ', unanswered'
                 }`}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`relative h-9 rounded text-xs font-mono font-medium border transition-colors tabular-nums cursor-pointer ${tileStyle} ${
-                  isCurrent ? 'ring-2 ring-[#0369A1] ring-offset-1' : ''
+                className={`relative h-9 rounded-lg text-xs font-mono font-medium border transition-all tabular-nums cursor-pointer ${tileStyle} ${
+                  isCurrent
+                    ? 'ring-2 ring-[#0284C7] dark:ring-sky-400 ring-offset-1 dark:ring-offset-[#111827]'
+                    : ''
                 }`}
               >
                 {index + 1}
                 {itemFlagged && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-xs bg-[#D97706]"
+                    className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500"
                   />
                 )}
               </button>
@@ -311,29 +325,29 @@ export function TestRunnerView({
       )}
 
       {/* Legend */}
-      <div className="pt-3 border-t border-slate-200 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
+      <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-[#0F2744] inline-block" />
+          <span className="w-3 h-3 rounded-sm bg-[#0F2744] dark:bg-sky-500 inline-block" />
           Answered
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs bg-white border border-slate-300 inline-block" />
-          Unanswered
+          <span className="w-3 h-3 rounded-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 inline-block" />
+          Open
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-xs border border-slate-300 relative inline-block bg-white">
-            <span className="absolute top-0 right-0 w-1.5 h-1.5 bg-[#D97706]" />
+          <span className="w-3 h-3 rounded-sm border border-slate-300 dark:border-slate-700 relative inline-block bg-white dark:bg-slate-900">
+            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500" />
           </span>
           Flagged
         </span>
         {!isTimed && (
           <>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-[#ECFDF5] border border-[#047857] inline-block" />
+              <span className="w-3 h-3 rounded-sm bg-emerald-50 dark:bg-emerald-950 border border-emerald-600 inline-block" />
               Correct
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-[#FEF2F2] border border-[#B91C1C] inline-block" />
+              <span className="w-3 h-3 rounded-sm bg-rose-50 dark:bg-rose-950 border border-rose-600 inline-block" />
               Incorrect
             </span>
           </>
@@ -343,7 +357,7 @@ export function TestRunnerView({
       <button
         type="button"
         onClick={() => setShowSubmitModal(true)}
-        className="w-full py-2.5 px-4 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+        className="w-full py-2.5 px-4 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-xl active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer"
       >
         {isTimed ? 'Review & Submit Exam' : 'Finish & View Score Report'}
       </button>
@@ -351,32 +365,37 @@ export function TestRunnerView({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      {/* Focused Single-Row Proctoring Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
+    <div className="min-h-screen app-canvas flex flex-col">
+      {/* Focused Frosted Proctoring Header + Bottom Progress Rail */}
+      <header className="sticky top-0 z-30 bg-white/85 dark:bg-[#090D16]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <button
               type="button"
               onClick={onExitToDashboard}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-[#0F2744] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-[#0F2744] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span className="hidden sm:inline">Save & Exit</span>
             </button>
-            <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+            <span
+              className="hidden sm:inline text-slate-300 dark:text-slate-700"
+              aria-hidden="true"
+            >
               |
             </span>
-            <div className="truncate text-sm font-semibold text-[#0F172A]">
+            <div className="truncate text-sm font-semibold text-[#0F172A] dark:text-white">
               {session.title}
             </div>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-            {/* Clock */}
+          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+            {/* Live Clock */}
             <div
               className={`inline-flex items-center gap-2 font-mono text-sm font-semibold tabular-nums ${
-                isLowTime ? 'text-[#B91C1C]' : 'text-[#0F2744]'
+                isLowTime
+                  ? 'text-[#B91C1C] dark:text-rose-400'
+                  : 'text-[#0F2744] dark:text-sky-400'
               }`}
             >
               <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -386,9 +405,7 @@ export function TestRunnerView({
                   : formatClock(session.elapsedSeconds)}
               </span>
               {isLowTime && (
-                <span className="hidden md:inline font-sans text-xs font-medium text-[#B91C1C]">
-                  Low Time
-                </span>
+                <span className="hidden md:inline font-sans text-xs font-medium">Low Time</span>
               )}
             </div>
 
@@ -396,7 +413,7 @@ export function TestRunnerView({
               <button
                 type="button"
                 onClick={onTogglePause}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap cursor-pointer"
               >
                 {session.isPaused ? (
                   <>
@@ -414,8 +431,18 @@ export function TestRunnerView({
 
             <button
               type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="p-2 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md whitespace-nowrap cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg whitespace-nowrap cursor-pointer"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               <span className="font-mono tabular-nums">
@@ -426,11 +453,22 @@ export function TestRunnerView({
             <button
               type="button"
               onClick={() => setShowSubmitModal(true)}
-              className="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+              className="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-lg active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
             >
               {isTimed ? 'Submit Exam' : 'Finish Session'}
             </button>
           </div>
+        </div>
+
+        {/* Integrated 2px Session Completion Rail */}
+        <div
+          aria-hidden="true"
+          className="h-[2px] w-full bg-slate-200/70 dark:bg-slate-800/80 overflow-hidden"
+        >
+          <div
+            className="h-full bg-[#0F2744] dark:bg-sky-400 transition-all duration-300 ease-out"
+            style={{ width: `${completionPct}%` }}
+          />
         </div>
       </header>
 
@@ -438,11 +476,17 @@ export function TestRunnerView({
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Zone: Active Question Sheet (~68%) */}
-          <section className="lg:col-span-8 bg-white border border-slate-200 rounded-lg p-6 sm:p-8 space-y-6">
+          <motion.section
+            key={question.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-8 bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 sm:p-8 space-y-6"
+          >
             {/* Quiet Unboxed Metadata Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="font-mono font-semibold text-[#0F2744] tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-mono font-semibold text-[#0F2744] dark:text-sky-400 tabular-nums">
                   Question {session.currentIndex + 1} of {summary.total}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -458,10 +502,10 @@ export function TestRunnerView({
                   type="button"
                   onClick={() => onToggleFlag(question.id)}
                   aria-pressed={isFlagged}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                     isFlagged
-                      ? 'bg-[#FFFBEB] border-[#D97706] text-[#B45309]'
-                      : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                      ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-500/70 text-amber-800 dark:text-amber-300'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <Flag className={`w-3.5 h-3.5 ${isFlagged ? 'fill-current' : ''}`} />
@@ -472,10 +516,10 @@ export function TestRunnerView({
                   type="button"
                   onClick={() => onToggleBookmark(question.id)}
                   aria-pressed={isBookmarked}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                     isBookmarked
-                      ? 'bg-[#F0F5FA] border-[#0F2744] text-[#0F2744]'
-                      : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                      ? 'bg-sky-50 dark:bg-sky-950/50 border-[#0F2744] dark:border-sky-400 text-[#0F2744] dark:text-sky-300'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -486,16 +530,16 @@ export function TestRunnerView({
 
             {/* Question Stem */}
             <div className="space-y-4">
-              <p className="text-[16px] sm:text-[17px] text-[#0F172A] leading-[1.65] max-w-[68ch]">
+              <p className="text-[16px] sm:text-[17px] text-[#0F172A] dark:text-slate-100 leading-[1.68] max-w-[68ch]">
                 {question.prompt}
               </p>
 
               {/* Sequence / Ordering Candidate Steps */}
               {question.steps && (
-                <ol className="bg-slate-50 border border-slate-200 rounded-md p-4 space-y-2.5 text-sm text-slate-800 max-w-[68ch]">
+                <ol className="bg-slate-50 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-2.5 text-sm text-slate-800 dark:text-slate-200 max-w-[68ch]">
                   {question.steps.map((step) => (
                     <li key={step.label} className="flex items-start gap-3">
-                      <span className="font-mono text-xs font-semibold text-[#0F2744] pt-0.5 shrink-0 tabular-nums">
+                      <span className="font-mono text-xs font-semibold text-[#0F2744] dark:text-sky-400 pt-0.5 shrink-0 tabular-nums">
                         {step.label}
                       </span>
                       <span className="leading-relaxed">{step.text}</span>
@@ -505,12 +549,12 @@ export function TestRunnerView({
               )}
 
               {/* Selection Rule Prompt */}
-              <div className="flex items-center justify-between gap-4 text-xs text-slate-500">
-                <span className="font-medium text-slate-700">
+              <div className="flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-medium text-slate-700 dark:text-slate-300">
                   {question.requiredSelections === 2 ? (
                     <>
                       Select exactly two options{' '}
-                      <span className="font-mono text-[#0369A1] tabular-nums">
+                      <span className="font-mono text-[#0369A1] dark:text-sky-400 tabular-nums">
                         ({selectedKeys.length}/2 selected)
                       </span>
                     </>
@@ -518,7 +562,7 @@ export function TestRunnerView({
                     'Select one option'
                   )}
                 </span>
-                <span className="hidden sm:inline text-slate-400">
+                <span className="hidden sm:inline text-slate-400 dark:text-slate-500">
                   Right-click any option to strike out
                 </span>
               </div>
@@ -536,30 +580,41 @@ export function TestRunnerView({
                 const isCorrectKey = question.correctAnswers.includes(option.key);
 
                 let rowClass =
-                  'bg-white border-slate-200 hover:border-slate-400 hover:bg-slate-50/70 text-[#0F172A]';
-                let keyClass = 'bg-slate-100 text-slate-700 border-slate-200';
+                  'bg-white dark:bg-slate-900/60 border-slate-200/90 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 hover:bg-slate-50/70 dark:hover:bg-slate-800/50 text-[#0F172A] dark:text-slate-100';
+                let keyClass =
+                  'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
                 let stateLabel: { text: string; tone: 'correct' | 'incorrect' } | null = null;
 
                 if (isChecked) {
                   if (isCorrectKey && isSelected) {
-                    rowClass = 'bg-[#ECFDF5] border-[#047857] text-[#064E3B]';
-                    keyClass = 'bg-[#047857] text-white border-[#047857]';
+                    rowClass =
+                      'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100';
+                    keyClass =
+                      'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 border-emerald-600 dark:border-emerald-500';
                     stateLabel = { text: 'Correct', tone: 'correct' };
                   } else if (isCorrectKey && !isSelected) {
-                    rowClass = 'bg-[#ECFDF5] border-[#047857] text-[#064E3B]';
-                    keyClass = 'bg-[#047857] text-white border-[#047857]';
+                    rowClass =
+                      'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-600 dark:border-emerald-500 text-emerald-950 dark:text-emerald-100';
+                    keyClass =
+                      'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 border-emerald-600 dark:border-emerald-500';
                     stateLabel = { text: 'Answer Key', tone: 'correct' };
                   } else if (!isCorrectKey && isSelected) {
-                    rowClass = 'bg-[#FEF2F2] border-[#B91C1C] text-[#7F1D1D]';
-                    keyClass = 'bg-[#B91C1C] text-white border-[#B91C1C]';
+                    rowClass =
+                      'bg-rose-50/90 dark:bg-rose-950/45 border-rose-600 dark:border-rose-500 text-rose-950 dark:text-rose-100';
+                    keyClass =
+                      'bg-rose-600 dark:bg-rose-500 text-white border-rose-600 dark:border-rose-500';
                     stateLabel = { text: 'Incorrect', tone: 'incorrect' };
                   } else {
-                    rowClass = 'bg-white border-slate-200 text-slate-500';
-                    keyClass = 'bg-slate-100 text-slate-400 border-slate-200';
+                    rowClass =
+                      'bg-white dark:bg-slate-900/30 border-slate-200/70 dark:border-slate-800/70 text-slate-400 dark:text-slate-500';
+                    keyClass =
+                      'bg-slate-100 dark:bg-slate-900 text-slate-400 dark:text-slate-600 border-slate-200 dark:border-slate-800';
                   }
                 } else if (isSelected) {
-                  rowClass = 'bg-[#F0F5FA] border-[#0F2744] text-[#0F172A]';
-                  keyClass = 'bg-[#0F2744] text-white border-[#0F2744]';
+                  rowClass =
+                    'bg-sky-50/75 dark:bg-sky-950/40 border-[#0F2744] dark:border-sky-400 text-[#0F172A] dark:text-white shadow-[0_0_0_1px_rgba(15,39,68,0.12)] dark:shadow-[0_0_0_1px_rgba(56,189,248,0.2)]';
+                  keyClass =
+                    'bg-[#0F2744] dark:bg-sky-400 text-white dark:text-slate-950 border-[#0F2744] dark:border-sky-400';
                 }
 
                 return (
@@ -569,7 +624,7 @@ export function TestRunnerView({
                       e.preventDefault();
                       onToggleEliminate(question.id, option.key);
                     }}
-                    className={`group flex items-stretch rounded-md border transition-colors duration-150 ${rowClass}`}
+                    className={`group flex items-stretch rounded-xl border transition-all duration-150 ${rowClass}`}
                   >
                     <button
                       type="button"
@@ -579,14 +634,16 @@ export function TestRunnerView({
                       className="flex-1 flex items-start gap-3.5 p-4 text-left cursor-pointer disabled:cursor-default"
                     >
                       <span
-                        className={`mt-0.5 w-7 h-7 rounded border font-mono text-xs font-semibold flex items-center justify-center shrink-0 transition-colors ${keyClass}`}
+                        className={`mt-0.5 w-7 h-7 rounded-lg border font-mono text-xs font-semibold flex items-center justify-center shrink-0 transition-colors ${keyClass}`}
                       >
                         {option.key}
                       </span>
 
                       <span
                         className={`flex-1 text-[15px] leading-relaxed ${
-                          isEliminated && !isChecked ? 'line-through text-slate-400' : ''
+                          isEliminated && !isChecked
+                            ? 'line-through text-slate-400 dark:text-slate-600'
+                            : ''
                         }`}
                       >
                         {option.text}
@@ -596,8 +653,8 @@ export function TestRunnerView({
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-medium shrink-0 pt-1 ${
                             stateLabel.tone === 'correct'
-                              ? 'text-[#047857]'
-                              : 'text-[#B91C1C]'
+                              ? 'text-[#047857] dark:text-emerald-400'
+                              : 'text-[#B91C1C] dark:text-rose-400'
                           }`}
                         >
                           {stateLabel.tone === 'correct' ? (
@@ -610,7 +667,6 @@ export function TestRunnerView({
                       )}
                     </button>
 
-                    {/* Strike-out distractor control */}
                     {!isChecked && (
                       <button
                         type="button"
@@ -626,10 +682,10 @@ export function TestRunnerView({
                             : `Cross out option ${option.key}`
                         }
                         aria-pressed={isEliminated}
-                        className={`px-3 border-l border-slate-200/80 flex items-center justify-center transition-colors cursor-pointer ${
+                        className={`px-3 border-l border-slate-200/70 dark:border-slate-800/80 flex items-center justify-center rounded-r-xl transition-colors cursor-pointer ${
                           isEliminated
-                            ? 'text-[#0F2744] bg-slate-100'
-                            : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100/70'
+                            ? 'text-[#0F2744] dark:text-sky-400 bg-slate-100/90 dark:bg-slate-800'
+                            : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
                         }`}
                       >
                         <Strikethrough className="w-4 h-4" />
@@ -642,19 +698,22 @@ export function TestRunnerView({
 
             {/* Study / Drill Mode Instant Answer-Key Verification Bar */}
             {isChecked && (
-              <div
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.15 }}
                 role="status"
-                className={`rounded-md border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                className={`rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   checkedCorrect
-                    ? 'bg-[#ECFDF5] border-[#047857] text-[#064E3B]'
-                    : 'bg-[#FEF2F2] border-[#B91C1C] text-[#7F1D1D]'
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-600/80 dark:border-emerald-500/70 text-emerald-950 dark:text-emerald-100'
+                    : 'bg-rose-50/90 dark:bg-rose-950/45 border-rose-600/80 dark:border-rose-500/70 text-rose-950 dark:text-rose-100'
                 }`}
               >
                 <div className="flex items-center gap-2.5 text-sm font-semibold">
                   {checkedCorrect ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#047857] shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-[#047857] dark:text-emerald-400 shrink-0" />
                   ) : (
-                    <XCircle className="w-5 h-5 text-[#B91C1C] shrink-0" />
+                    <XCircle className="w-5 h-5 text-[#B91C1C] dark:text-rose-400 shrink-0" />
                   )}
                   <span>
                     {checkedCorrect
@@ -669,17 +728,17 @@ export function TestRunnerView({
                     Answer Key: {formatOptionKeys(question.correctAnswers)}
                   </span>
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {/* Bottom Controls */}
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={session.currentIndex === 0}
                   onClick={() => onNavigateIndex(session.currentIndex - 1)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Previous
@@ -689,7 +748,7 @@ export function TestRunnerView({
                   <button
                     type="button"
                     onClick={() => onClearSelection(question.id)}
-                    className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-[#0F172A] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className="px-3 py-2 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-white rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                   >
                     Clear
                   </button>
@@ -702,7 +761,7 @@ export function TestRunnerView({
                     type="button"
                     disabled={!isSelectionComplete}
                     onClick={() => onCheckAnswer(question.id)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0369A1] hover:bg-[#0284C7] disabled:opacity-45 disabled:cursor-not-allowed rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0369A1] hover:bg-[#0284C7] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 disabled:opacity-45 disabled:cursor-not-allowed rounded-xl active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer"
                   >
                     <Check className="w-4 h-4" />
                     Check Answer
@@ -713,10 +772,10 @@ export function TestRunnerView({
                   <button
                     type="button"
                     onClick={() => onNavigateIndex(session.currentIndex + 1)}
-                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer ${
                       isTimed || isChecked
-                        ? 'text-white bg-[#0F2744] hover:bg-[#16365D]'
-                        : 'text-[#0F2744] bg-[#F0F5FA] hover:bg-[#E2EDF7] border border-slate-300'
+                        ? 'text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950'
+                        : 'text-[#0F2744] dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                     }`}
                   >
                     Next
@@ -726,7 +785,7 @@ export function TestRunnerView({
                   <button
                     type="button"
                     onClick={() => setShowSubmitModal(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-xl active:scale-[0.985] transition-all whitespace-nowrap cursor-pointer"
                   >
                     {isTimed ? 'Review & Submit' : 'View Score Report'}
                     <ArrowRight className="w-4 h-4" />
@@ -735,14 +794,14 @@ export function TestRunnerView({
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-400 hidden sm:block">
-              Shortcuts: A–E or 1–5 to select · Left / Right arrows to move · F to flag · B to
-              bookmark · Enter to check or advance
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:block">
+              Shortcuts: A–E or 1–5 select · Left / Right arrows move · F flag · B bookmark · Enter
+              check or advance
             </p>
-          </section>
+          </motion.section>
 
           {/* Right Zone: Desktop Navigator Deck (~32%) */}
-          <aside className="hidden lg:block lg:col-span-4 bg-white border border-slate-200 rounded-lg p-5 sticky top-22">
+          <aside className="hidden lg:block lg:col-span-4 bg-white dark:bg-[#111827] border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sticky top-22">
             {renderNavigatorBody()}
           </aside>
         </div>
@@ -754,18 +813,18 @@ export function TestRunnerView({
           role="dialog"
           aria-modal="true"
           aria-label="Question navigator"
-          className="fixed inset-0 z-50 lg:hidden flex justify-end bg-slate-900/45"
+          className="fixed inset-0 z-50 lg:hidden flex justify-end bg-slate-950/50 backdrop-blur-[2px]"
         >
-          <div className="bg-white w-full max-w-sm h-full p-5 overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <span className="font-display text-base font-semibold text-[#0F172A]">
+          <div className="bg-white dark:bg-[#111827] w-full max-w-sm h-full p-5 overflow-y-auto space-y-4 border-l border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <span className="font-display text-base font-semibold text-[#0F172A] dark:text-white">
                 Navigator
               </span>
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
                 aria-label="Close navigator"
-                className="p-1.5 text-slate-600 hover:text-slate-900 rounded-md cursor-pointer"
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -781,31 +840,33 @@ export function TestRunnerView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="pause-title"
-          className="fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-4 text-center">
-            <h2 id="pause-title" className="text-lg font-semibold text-[#0F172A]">
+          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 text-center shadow-xl">
+            <h2 id="pause-title" className="text-lg font-semibold text-[#0F172A] dark:text-white">
               Exam Timer Paused
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               Questions are hidden while the countdown timer is paused. Your selections remain
               saved locally.
             </p>
-            <div className="font-mono text-2xl font-semibold text-[#0F2744] tabular-nums">
-              {remainingSeconds !== null ? formatClock(remainingSeconds) : formatClock(session.elapsedSeconds)}
+            <div className="font-mono text-2xl font-semibold text-[#0F2744] dark:text-sky-400 tabular-nums">
+              {remainingSeconds !== null
+                ? formatClock(remainingSeconds)
+                : formatClock(session.elapsedSeconds)}
             </div>
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={onExitToDashboard}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
               >
                 Save & Exit
               </button>
               <button
                 type="button"
                 onClick={onTogglePause}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-xl cursor-pointer"
               >
                 <Play className="w-4 h-4" />
                 Resume Exam
@@ -821,41 +882,46 @@ export function TestRunnerView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="submit-dialog-title"
-          className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-5">
+          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-xl">
             <div className="space-y-1">
-              <h2 id="submit-dialog-title" className="text-lg font-semibold text-[#0F172A]">
+              <h2
+                id="submit-dialog-title"
+                className="text-lg font-semibold text-[#0F172A] dark:text-white"
+              >
                 {isTimed ? 'Submit Exam for Grading?' : 'Finish Practice Session?'}
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-600 dark:text-slate-400">
                 Review your completion checklist before generating your official Answer-Key score
                 report.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-md bg-slate-50 text-center">
+            <div className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-900/70 text-center">
               <div className="p-3">
-                <p className="font-mono text-lg font-semibold text-[#0F2744] tabular-nums">
+                <p className="font-mono text-lg font-semibold text-[#0F2744] dark:text-white tabular-nums">
                   {summary.answered}
                 </p>
-                <p className="text-xs text-slate-500">Answered</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Answered</p>
               </div>
               <div className="p-3">
                 <p
                   className={`font-mono text-lg font-semibold tabular-nums ${
-                    summary.unanswered > 0 ? 'text-[#B91C1C]' : 'text-[#047857]'
+                    summary.unanswered > 0
+                      ? 'text-[#B91C1C] dark:text-rose-400'
+                      : 'text-[#047857] dark:text-emerald-400'
                   }`}
                 >
                   {summary.unanswered}
                 </p>
-                <p className="text-xs text-slate-500">Unanswered</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Open</p>
               </div>
               <div className="p-3">
-                <p className="font-mono text-lg font-semibold text-[#B45309] tabular-nums">
+                <p className="font-mono text-lg font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
                   {summary.flagged}
                 </p>
-                <p className="text-xs text-slate-500">Flagged</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Flagged</p>
               </div>
             </div>
 
@@ -868,9 +934,9 @@ export function TestRunnerView({
                       onNavigateIndex(summary.firstUnansweredIndex);
                       setShowSubmitModal(false);
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-[#0369A1] bg-[#F0F9FF] border border-[#BAE6FD] rounded-md cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium text-[#0369A1] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 rounded-lg cursor-pointer"
                   >
-                    Jump to First Unanswered (#{summary.firstUnansweredIndex + 1})
+                    Jump to First Open (#{summary.firstUnansweredIndex + 1})
                   </button>
                 )}
                 {summary.firstFlaggedIndex !== -1 && (
@@ -880,7 +946,7 @@ export function TestRunnerView({
                       onNavigateIndex(summary.firstFlaggedIndex);
                       setShowSubmitModal(false);
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-md cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg cursor-pointer"
                   >
                     Jump to First Flagged (#{summary.firstFlaggedIndex + 1})
                   </button>
@@ -888,11 +954,11 @@ export function TestRunnerView({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowSubmitModal(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl cursor-pointer"
               >
                 Return to Questions
               </button>
@@ -902,7 +968,7 @@ export function TestRunnerView({
                   setShowSubmitModal(false);
                   onSubmitSession();
                 }}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-xl cursor-pointer"
               >
                 Submit & Score
               </button>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { BookmarksView } from './components/BookmarksView';
 import { DashboardView } from './components/DashboardView';
 import { HistoryView } from './components/HistoryView';
@@ -7,6 +8,7 @@ import { StudyBankView } from './components/StudyBankView';
 import { TestRunnerView } from './components/TestRunnerView';
 import { TopBar } from './components/TopBar';
 import { StudySessionConfig, TimedExamConfig, useExamStore } from './hooks/useExamStore';
+import { useTheme } from './hooks/useTheme';
 import { AppView, AttemptRecord } from './types/exam';
 
 const QUICK_EXAM_OPTIONS = [
@@ -16,6 +18,7 @@ const QUICK_EXAM_OPTIONS = [
 ] as const;
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const {
     progress,
     derived,
@@ -27,6 +30,7 @@ export default function App() {
     toggleEliminateOption,
     toggleFlag,
     toggleBookmark,
+    recordQuestionResult,
     checkStudyAnswer,
     togglePause,
     tickSecond,
@@ -86,12 +90,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  // Active Test Runner takes over full focused proctoring frame
   if (view === 'runner' && progress.activeSession) {
     return (
       <TestRunnerView
         session={progress.activeSession}
         bookmarkedIds={progress.bookmarkedIds}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onSelectOption={selectOption}
         onClearSelection={clearSelection}
         onToggleEliminate={toggleEliminateOption}
@@ -111,7 +116,7 @@ export default function App() {
     QUICK_EXAM_OPTIONS.find((opt) => opt.id === quickPreset) ?? QUICK_EXAM_OPTIONS[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col app-canvas text-[#0F172A] dark:text-slate-100">
       <TopBar
         activeView={view}
         onNavigate={handleNavigate}
@@ -130,6 +135,8 @@ export default function App() {
             averageScorePercent={derived.averageScorePercent}
             totalAttempts={progress.attempts.length}
             domainBreakdown={derived.domainBreakdown}
+            theme={theme}
+            onToggleTheme={toggleTheme}
             onResumeSession={() => {
               if (progress.activeSession) {
                 setView('runner');
@@ -148,6 +155,7 @@ export default function App() {
             questionStats={progress.questionStats}
             bookmarkedIds={progress.bookmarkedIds}
             onToggleBookmark={toggleBookmark}
+            onRecordQuestionResult={recordQuestionResult}
             onStartStudySession={handleStartStudySession}
           />
         )}
@@ -183,12 +191,22 @@ export default function App() {
       </div>
 
       {/* Quiet Institutional Footer */}
-      <footer className="border-t border-slate-200 bg-white mt-12">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+      <footer className="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-[#090D16]/70 mt-14">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <span>
             CCAO-F Exam Center · Claude Certified Associate Foundations (81 Questions)
           </span>
-          <span>Answer keys match uploaded source bank · Progress saved in browser storage</span>
+          <div className="flex items-center gap-4">
+            <span>Official PDF answer keys · Saved locally</span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-[#0F2744] dark:hover:text-white transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            </button>
+          </div>
         </div>
       </footer>
 
@@ -198,21 +216,24 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="quick-exam-title"
-          className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-slate-200 rounded-lg max-w-md w-full p-6 space-y-5">
+          <div className="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-xl">
             <div className="space-y-1">
-              <h2 id="quick-exam-title" className="text-lg font-semibold text-[#0F172A]">
+              <h2
+                id="quick-exam-title"
+                className="text-lg font-semibold text-[#0F172A] dark:text-white"
+              >
                 Start Timed Exam
               </h2>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-slate-600 dark:text-slate-400">
                 Choose your exam length. Answers are graded against the official PDF answer key at
                 submission.
               </p>
             </div>
 
             {progress.activeSession && (
-              <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-md p-3 text-xs text-[#92400E] space-y-2">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-2">
                 <p>
                   You currently have an unfinished session ({progress.activeSession.title}). Starting
                   a new exam will replace it.
@@ -234,10 +255,10 @@ export default function App() {
               {QUICK_EXAM_OPTIONS.map((opt) => (
                 <label
                   key={opt.id}
-                  className={`flex items-center gap-3 p-3 rounded-md border text-sm cursor-pointer transition-colors ${
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border text-sm cursor-pointer transition-colors ${
                     quickPreset === opt.id
-                      ? 'bg-[#F0F5FA] border-[#0F2744] text-[#0F2744] font-medium'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-sky-50/80 dark:bg-sky-950/40 border-[#0F2744] dark:border-sky-400 text-[#0F2744] dark:text-white font-medium'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <input
@@ -246,28 +267,28 @@ export default function App() {
                     value={opt.id}
                     checked={quickPreset === opt.id}
                     onChange={() => setQuickPreset(opt.id)}
-                    className="accent-[#0F2744]"
+                    className="accent-[#0F2744] dark:accent-sky-400"
                   />
                   <span>{opt.label}</span>
                 </label>
               ))}
             </div>
 
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={quickShuffle}
                 onChange={(e) => setQuickShuffle(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 accent-[#0F2744]"
+                className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-[#0F2744] dark:accent-sky-400"
               />
               Shuffle question order
             </label>
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setShowQuickExamModal(false)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-md cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl cursor-pointer"
               >
                 Cancel
               </button>
@@ -282,7 +303,7 @@ export default function App() {
                     passingScorePercent: 75,
                   });
                 }}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] rounded-md cursor-pointer"
+                className="px-4 py-2 text-sm font-medium text-white bg-[#0F2744] hover:bg-[#16365D] dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 rounded-xl cursor-pointer"
               >
                 Begin Exam
               </button>

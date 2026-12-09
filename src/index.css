@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -18,7 +19,13 @@
   html {
     font-family: var(--font-sans);
     color: #0F172A;
-    background-color: #F8FAFC;
+    background-color: #FAFAFB;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    color: #F1F5F9;
+    background-color: #090D16;
   }
 
   h1, h2, h3, h4 {
@@ -32,7 +39,7 @@
   select,
   input {
     &:focus-visible {
-      outline: 2px solid #0369A1;
+      outline: 2px solid #0284C7;
       outline-offset: 2px;
     }
   }
@@ -40,6 +47,25 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle architectural mesh backdrop for modern light & dark depth */
+.app-canvas {
+  background-color: #FAFAFB;
+  background-image: radial-gradient(
+    ellipse 80% 45% at 50% -12%,
+    rgba(15, 39, 68, 0.055),
+    transparent 70%
+  );
+}
+
+.dark .app-canvas {
+  background-color: #090D16;
+  background-image: radial-gradient(
+    ellipse 80% 45% at 50% -12%,
+    rgba(56, 189, 248, 0.09),
+    transparent 70%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
